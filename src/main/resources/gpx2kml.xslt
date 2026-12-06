@@ -52,10 +52,7 @@
                 <xsl:value-of select="*[local-name()='desc']"/>
             </name>
             <description>
-                <xsl:call-template name="description">
-                    <xsl:with-param name="cacheLat" select="@lat"/>
-                    <xsl:with-param name="cacheLon" select="@lon"/>
-                </xsl:call-template>
+                <xsl:call-template name="description"/>
             </description>
             <Point>
                 <coordinates>
@@ -82,9 +79,6 @@
     </xsl:template>
 
     <xsl:template name="description">
-        <xsl:param name="cacheLat"/>
-        <xsl:param name="cacheLon"/>
-
         <xsl:variable name="cacheCode" select="*[local-name()='name']"/>
         <xsl:variable name="cacheDate" select="*[local-name()='time']"/>
         <xsl:variable name="cacheName" select="concat('[', $cacheCode, '] ', *[local-name()='desc'])"/>
@@ -100,14 +94,6 @@
                 <xsl:with-param name="cacheDate" select="$cacheDate"/>
             </xsl:call-template>
         </xsl:for-each>
-        &lt;/p&gt;
-        &lt;p&gt;
-        Показать в:
-        <xsl:call-template name="outputCoordinatesLinks">
-            <xsl:with-param name="lat" select="$cacheLat"/>
-            <xsl:with-param name="lon" select="$cacheLon"/>
-            <xsl:with-param name="name" select="$cacheName"/>
-        </xsl:call-template>
         &lt;/p&gt;
         &lt;p&gt;
         <xsl:call-template name="outputProcessedDescription">
@@ -397,19 +383,6 @@
         <xsl:param name="color"/>
         <xsl:param name="label"/>
         &lt;span class="cache-type <xsl:value-of select="$color"/>"&gt;<xsl:value-of select="$label"/>&lt;/span&gt;
-    </xsl:template>
-
-    <xsl:template name="outputCoordinatesLinks">
-        <xsl:param name="lat"/>
-        <xsl:param name="lon"/>
-        <xsl:param name="name"/>
-        [<xsl:for-each select="('YM', 'GM')">
-            <xsl:call-template name="anchor">
-                <xsl:with-param name="href" select="gec:coordinatesLink(., $lat, $lon, $name)"/>
-                <xsl:with-param name="label" select="."/>
-            </xsl:call-template>
-            <xsl:if test="position() != last()"> | </xsl:if>
-        </xsl:for-each>]
     </xsl:template>
 
     <xsl:template name="anchor">
