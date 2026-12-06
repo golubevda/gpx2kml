@@ -49,22 +49,35 @@
 | ![Ссылки на фотографии в описании](/webres/Screenshot_2023-01-08-20-54-38-197_app.organicmaps.jpg) | ![Записи в блокноте тайника](/webres/Screenshot_2023-01-08-20-56-30-197_app.organicmaps.jpg) |
 
 ## Сборка исполняемого JAR
-Для самостоятельной сборки исполняемого jar-файла вам понадобится [Java Development Kit не ниже 8-й версии](https://www.oracle.com/cis/java/technologies/downloads/)
+Проект собирается с помощью [Gradle](https://gradle.org). Для самостоятельной сборки исполняемого jar-файла
+вам понадобится [Java Development Kit 25 (актуальная LTS-версия)](https://www.oracle.com/cis/java/technologies/downloads/).
+Gradle wrapper скачает необходимую версию Gradle автоматически, а JDK 25 при необходимости будет загружен
+через Gradle toolchain (плагин Foojay).
 
 Windows:
 
-    .\mvnw.cmd clean package
+    .\gradlew.bat clean build
 
 *nix:
 
-    ./mvnw clean package
+    ./gradlew clean build
 
-После успешного выполнения сборки в директории _target_ появится файл **gpx2kml-*.jar**
+После успешного выполнения сборки в директории _build/libs_ появится исполняемый файл **gpx2kml-*.jar**.
+
+Запуск тестов:
+
+Windows:
+
+    .\gradlew.bat test
+
+*nix:
+
+    ./gradlew test
 
 ## Запуск конвертации
 [Скачать последний релиз](https://github.com/golubevda/gpx2kml/raw/main/webres/gpx2kml-2.0.jar) или собрать исполняемый jar из исходного кода самостоятельно
 
-Для запуска вам понадобится [Java не ниже 8](https://www.java.com/ru/download)
+Для запуска вам понадобится [Java 25](https://www.java.com/ru/download)
 
 Перед запуском необходимо выгрузить интересующие вас тайники на [карте](https://geocaching.su/map) в формате GPX.
 Для этого нужно переместиться на карте в интересующую вас область с тайниками, в панели фильтров
