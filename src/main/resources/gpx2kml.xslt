@@ -246,8 +246,10 @@
         <xsl:param name="text"/>
         <xsl:variable name="preprocessedText"
                 select="replace($text, '&lt;\s*img.*?src=&quot;(.*?/photos/.*?)&quot;.*?\s+alt=&quot;(.*?)&quot;.*?&gt;', '&lt;p&gt;&lt;a href=&quot;$1&quot;&gt;[ФОТО] $2&lt;/a&gt;&lt;/p&gt;', 's')"/>
+        <xsl:variable name="normalizedText"
+                select="replace($preprocessedText, '(https?://geocaching\.su/photos/(?:caches|areas)/)(\d{2})(\d{2})(\d*)(\.)', '$1$2/$3/$2$3$4$5')"/>
         <xsl:call-template name="paragraphize">
-            <xsl:with-param name="text" select="gec:replaceCoordinates($preprocessedText, $geoLinkType)"/>
+            <xsl:with-param name="text" select="gec:replaceCoordinates($normalizedText, $geoLinkType)"/>
         </xsl:call-template>
     </xsl:template>
 
