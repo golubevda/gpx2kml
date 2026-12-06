@@ -246,7 +246,34 @@
         <xsl:param name="text"/>
         <xsl:variable name="preprocessedText"
                 select="replace($text, '&lt;\s*img.*?src=&quot;(.*?/photos/.*?)&quot;.*?\s+alt=&quot;(.*?)&quot;.*?&gt;', '&lt;p&gt;&lt;a href=&quot;$1&quot;&gt;[ФОТО] $2&lt;/a&gt;&lt;/p&gt;', 's')"/>
-        <xsl:value-of select="gec:replaceCoordinates($preprocessedText, $geoLinkType)"/>
+        <xsl:call-template name="paragraphize">
+            <xsl:with-param name="text" select="gec:replaceCoordinates($preprocessedText, $geoLinkType)"/>
+        </xsl:call-template>
+    </xsl:template>
+
+    <xsl:template name="paragraphize">
+        <xsl:param name="text"/>
+        <xsl:analyze-string select="$text"
+                            regex="(&lt;(?:ol|ul|table)(?:\s[^&gt;]*)?&gt;.*?&lt;/(?:ol|ul|table)&gt;)|((?:\r?\n)+)(&lt;br(?:\s[^&gt;]*)?&gt;)|((?:\r?\n)+)"
+                            flags="s">
+            <xsl:matching-substring>
+                <xsl:choose>
+                    <xsl:when test="regex-group(1)">
+                        <xsl:value-of select="regex-group(1)"/>
+                    </xsl:when>
+                    <xsl:when test="regex-group(3)">
+                        <!-- newline before &lt;br&gt;: line break is already provided by markup -->
+                        <xsl:value-of select="regex-group(3)"/>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:text>&lt;br /&gt;&lt;br /&gt;</xsl:text>
+                    </xsl:otherwise>
+                </xsl:choose>
+            </xsl:matching-substring>
+            <xsl:non-matching-substring>
+                <xsl:value-of select="."/>
+            </xsl:non-matching-substring>
+        </xsl:analyze-string>
     </xsl:template>
 
     <xsl:template name="outputLogType">
