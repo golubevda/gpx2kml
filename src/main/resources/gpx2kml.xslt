@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <xsl:stylesheet version="3.0"
                 xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+                xmlns:xs="http://www.w3.org/2001/XMLSchema"
                 xmlns:gec="https://github.com/golubevda/gpx2kml">
     <xsl:output method="xml" encoding="UTF-8"/>
     
@@ -166,6 +167,25 @@
         </xsl:choose>
     </xsl:template>
 
+    <xsl:template name="outputRatingStars">
+        <xsl:param name="value"/>
+        <xsl:variable name="normalizedValue" select="normalize-space($value)"/>
+        <xsl:choose>
+            <xsl:when test="$normalizedValue castable as xs:integer">
+                <xsl:variable name="filled" select="max((0, min((5, xs:integer($normalizedValue)))))"/>
+                <xsl:for-each select="1 to 5">
+                    <xsl:choose>
+                        <xsl:when test=". &lt;= $filled">★</xsl:when>
+                        <xsl:otherwise>☆</xsl:otherwise>
+                    </xsl:choose>
+                </xsl:for-each>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:value-of select="$value"/>
+            </xsl:otherwise>
+        </xsl:choose>
+    </xsl:template>
+
     <xsl:template name="descHeader">
         <xsl:param name="cacheCode"/>
         <xsl:param name="cacheDate"/>
@@ -194,9 +214,13 @@
         &lt;br/&gt;
         &lt;b&gt;Автор:&lt;/b&gt; <xsl:value-of select="*[local-name()='owner']"/>&lt;br/&gt;
         &lt;b&gt;Доступность:&lt;/b&gt;
-        <xsl:value-of select="*[local-name()='difficulty']"/> из 5&lt;br/&gt;
+        <xsl:call-template name="outputRatingStars">
+            <xsl:with-param name="value" select="*[local-name()='difficulty']"/>
+        </xsl:call-template>&lt;br/&gt;
         &lt;b&gt;Местность:&lt;/b&gt;
-        <xsl:value-of select="*[local-name()='terrain']"/> из 5&lt;br/&gt;
+        <xsl:call-template name="outputRatingStars">
+            <xsl:with-param name="value" select="*[local-name()='terrain']"/>
+        </xsl:call-template>&lt;br/&gt;
         &lt;b&gt;Контейнер:&lt;/b&gt; <xsl:value-of select="*[local-name()='container']"/>&lt;br/&gt;
         <xsl:if test="count(*[local-name()='attributes']/*[local-name()='attribute'])>0">
             &lt;b&gt;Атрибуты:&lt;/b&gt;
