@@ -54,6 +54,15 @@
             <description>
                 <xsl:call-template name="description"/>
             </description>
+            <Style>
+                <IconStyle>
+                    <color>
+                        <xsl:call-template name="cacheTypeKmlColor">
+                            <xsl:with-param name="code" select="*[local-name()='name']"/>
+                        </xsl:call-template>
+                    </color>
+                </IconStyle>
+            </Style>
             <Point>
                 <coordinates>
                     <xsl:value-of select="@lon"/>,<xsl:value-of select="@lat"/>
@@ -234,8 +243,10 @@
                 select="replace($text, '&lt;\s*img.*?src=&quot;(.*?/photos/.*?)&quot;.*?\s+alt=&quot;(.*?)&quot;.*?&gt;', '&lt;p&gt;&lt;a href=&quot;$1&quot;&gt;[ФОТО] $2&lt;/a&gt;&lt;/p&gt;', 's')"/>
         <xsl:variable name="normalizedText"
                 select="replace($preprocessedText, '(https?://geocaching\.su/photos/(?:caches|areas)/)(\d{2})(\d{2})(\d*)(\.)', '$1$2/$3/$2$3$4$5')"/>
+        <xsl:variable name="textWithDescriptionHeaderSpacing"
+                select="replace($normalizedText, '((?:&lt;br\s*/?&gt;\s*)+)(&lt;b&gt;\s*Описание тайника\s*&lt;/b&gt;)', '&lt;br /&gt;&lt;br /&gt;$2', 'i')"/>
         <xsl:call-template name="paragraphize">
-            <xsl:with-param name="text" select="gec:replaceCoordinates($normalizedText, $geoLinkType)"/>
+            <xsl:with-param name="text" select="gec:replaceCoordinates($textWithDescriptionHeaderSpacing, $geoLinkType)"/>
         </xsl:call-template>
     </xsl:template>
 
@@ -316,6 +327,22 @@
         <xsl:param name="color"/>
         <xsl:param name="label"/>
         &lt;span class="log-type <xsl:value-of select="$color"/>"&gt;<xsl:value-of select="$label"/>&lt;/span&gt;
+    </xsl:template>
+
+    <xsl:template name="cacheTypeKmlColor">
+        <xsl:param name="code"/>
+        <!-- KML colors use the aabbggrr format -->
+        <xsl:choose>
+            <xsl:when test="starts-with($code, 'TR')">ff3F85CD</xsl:when>
+            <xsl:when test="starts-with($code, 'MS')">ff008000</xsl:when>
+            <xsl:when test="starts-with($code, 'LT')">ffFF0000</xsl:when>
+            <xsl:when test="starts-with($code, 'VI')">ff00A5FF</xsl:when>
+            <xsl:when test="starts-with($code, 'MV')">ff808080</xsl:when>
+            <xsl:when test="starts-with($code, 'LV')">ff13458B</xsl:when>
+            <xsl:when test="starts-with($code, 'EV')">ffEBCE87</xsl:when>
+            <xsl:when test="starts-with($code, 'CT')">ff00FFFF</xsl:when>
+            <xsl:otherwise>ff0000FF</xsl:otherwise>
+        </xsl:choose>
     </xsl:template>
 
     <xsl:template name="outputCacheType">
