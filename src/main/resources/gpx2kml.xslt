@@ -175,8 +175,8 @@
                 <xsl:variable name="filled" select="max((0, min((5, xs:integer($normalizedValue)))))"/>
                 <xsl:for-each select="1 to 5">
                     <xsl:choose>
-                        <xsl:when test=". &lt;= $filled">★</xsl:when>
-                        <xsl:otherwise>☆</xsl:otherwise>
+                        <xsl:when test=". &lt;= $filled">&lt;span class=&quot;gold&quot;&gt;★&lt;/span&gt;</xsl:when>
+                        <xsl:otherwise>★</xsl:otherwise>
                     </xsl:choose>
                 </xsl:for-each>
             </xsl:when>
@@ -199,6 +199,7 @@
         .orange { color: orange }
         .saddlebrown { color: saddlebrown }
         .yellow { color: yellow }
+        .gold { color: #ffd700 }
         .cache-type { font-weight: bold }
         &lt;/style&gt;
         &lt;b&gt;Тип:&lt;/b&gt;<xsl:text> </xsl:text>
