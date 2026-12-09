@@ -132,29 +132,31 @@
             <xsl:with-param name="href" select="(*[local-name()='url'])"/>
             <xsl:with-param name="label" select="$cacheName"/>
         </xsl:call-template>
-        &lt;p&gt;
-        <xsl:for-each select="*[local-name()='cache']">
-            <xsl:call-template name="descHeader">
-                <xsl:with-param name="cacheCode" select="$cacheCode"/>
-                <xsl:with-param name="cacheDate" select="$cacheDate"/>
-            </xsl:call-template>
-        </xsl:for-each>
-        &lt;/p&gt;
-        &lt;p&gt;
+        <xsl:variable name="headerContent">
+            <xsl:for-each select="*[local-name()='cache']">
+                <xsl:call-template name="descHeader">
+                    <xsl:with-param name="cacheCode" select="$cacheCode"/>
+                    <xsl:with-param name="cacheDate" select="$cacheDate"/>
+                </xsl:call-template>
+            </xsl:for-each>
+        </xsl:variable>
+        <xsl:if test="normalize-space($headerContent) != ''">
+            &lt;p&gt;<xsl:value-of select="$headerContent"/>&lt;/p&gt;
+        </xsl:if>
         <xsl:call-template name="outputProcessedDescription">
             <xsl:with-param name="text" select="*[local-name()='cache']/*[local-name()='long_description']"/>
         </xsl:call-template>
-        &lt;/p&gt;
-        &lt;p&gt;
-        <xsl:analyze-string select="(*[local-name()='url'])" regex="(?&lt;=[\?&amp;]cid=)\d+" flags=";j">
-            <xsl:matching-substring>
-                <xsl:call-template name="anchor">
-                    <xsl:with-param name="href" select="concat('https://geocaching.su/showmemphotos.php?cid=', .)"/>
-                    <xsl:with-param name="label" select="'Фотоальбом тайника'"/>
-                </xsl:call-template>
-            </xsl:matching-substring>
-        </xsl:analyze-string>
-        &lt;/p&gt;
+        <xsl:variable name="cacheUrl" select="normalize-space(*[local-name()='url'])"/>
+        <xsl:if test="$cacheUrl != ''">
+            <xsl:variable name="photoAlbumUrl"
+                          select="concat(replace($cacheUrl, '/+$', ''), '/photos')"/>
+            &lt;p&gt;
+            <xsl:call-template name="anchor">
+                <xsl:with-param name="href" select="$photoAlbumUrl"/>
+                <xsl:with-param name="label" select="'Фотоальбом тайника'"/>
+            </xsl:call-template>
+            &lt;/p&gt;
+        </xsl:if>
         <xsl:if test="$cacheWaypoints">
             &lt;p&gt;
             &lt;b&gt;Точки тайника&lt;/b&gt;
@@ -326,18 +328,67 @@
                 <xsl:with-param name="text" select="$text"/>
             </xsl:call-template>
         </xsl:variable>
+        <xsl:variable name="textWithCachePhotoList">
+            <xsl:call-template name="outputCachePhotos">
+                <xsl:with-param name="text" select="string($textWithPhotoList)"/>
+            </xsl:call-template>
+        </xsl:variable>
         <xsl:variable name="textWithPhotoLinks">
             <xsl:call-template name="outputOtherPhotos">
-                <xsl:with-param name="text" select="string($textWithPhotoList)"/>
+                <xsl:with-param name="text" select="string($textWithCachePhotoList)"/>
             </xsl:call-template>
         </xsl:variable>
         <xsl:variable name="normalizedText"
                 select="replace(string($textWithPhotoLinks), '(https?://geocaching\.su/photos/(?:caches|areas)/)(\d{2})(\d{2})(\d*)(\.)', '$1$2/$3/$2$3$4$5')"/>
-        <xsl:variable name="textWithDescriptionHeaderSpacing"
-                select="replace($normalizedText, '((?:&lt;br\s*/?&gt;\s*)+)(&lt;b&gt;\s*Описание тайника\s*&lt;/b&gt;)', '&lt;br /&gt;&lt;br /&gt;$2', 'i')"/>
-        <xsl:call-template name="paragraphize">
-            <xsl:with-param name="text" select="gec:replaceCoordinates($textWithDescriptionHeaderSpacing, $geoLinkType)"/>
+        <xsl:variable name="paragraphizedText">
+            <xsl:call-template name="paragraphize">
+                <xsl:with-param name="text" select="gec:replaceCoordinates($normalizedText, $geoLinkType)"/>
+            </xsl:call-template>
+        </xsl:variable>
+        <xsl:call-template name="outputNamedParagraphs">
+            <xsl:with-param name="text" select="string($paragraphizedText)"/>
         </xsl:call-template>
+    </xsl:template>
+
+    <xsl:template name="outputNamedParagraphs">
+        <xsl:param name="text"/>
+        <xsl:variable name="headingNames"
+                      select="'Описание окружающей местности|Описание тайника|Фото тайника|Фото местности|«Виртуальный» вопрос|Традиционная часть тайника|Историческая справка'"/>
+        <xsl:variable name="headingTextPattern"
+                      select="concat('&lt;b&gt;\s*(?:', $headingNames, ')\s*&lt;/b&gt;')"/>
+        <xsl:variable name="headingPattern"
+                      select="concat('(?:&lt;a\s[^&gt;]*&gt;\s*', $headingTextPattern,
+                                     '\s*&lt;/a&gt;|', $headingTextPattern, ')')"/>
+        <xsl:variable name="withoutBlankLines"
+                      select="replace($text, concat('((?:&lt;br\s*/?&gt;\s*)+)(', $headingPattern, ')'), '$2', 'i')"/>
+        <xsl:variable name="markedText"
+                      select="replace($withoutBlankLines, concat('(', $headingPattern, ')'), '@@GEC_SECTION@@$1', 'i')"/>
+        <xsl:for-each select="tokenize($markedText, '@@GEC_SECTION@@')
+                              [normalize-space(replace(., '&lt;br\s*/?&gt;', '')) != '']">
+            <xsl:call-template name="outputSectionContent">
+                <xsl:with-param name="text" select="."/>
+            </xsl:call-template>
+        </xsl:for-each>
+    </xsl:template>
+
+    <xsl:template name="outputSectionContent">
+        <xsl:param name="text"/>
+        <xsl:analyze-string select="$text"
+                            regex="(&lt;(?:ol|ul|table)(?:\s[^&gt;]*)?&gt;.*?&lt;/(?:ol|ul|table)&gt;)"
+                            flags="s">
+            <xsl:matching-substring>
+                <xsl:value-of select="regex-group(1)"/>
+            </xsl:matching-substring>
+            <xsl:non-matching-substring>
+                <xsl:variable name="inlineText"
+                              select="replace(., '\s*(?:&lt;br\s*/?&gt;\s*)+$', '')"/>
+                <xsl:if test="normalize-space(replace($inlineText, '&lt;br\s*/?&gt;', '')) != ''">
+                    <xsl:text>&lt;p&gt;</xsl:text>
+                    <xsl:value-of select="$inlineText"/>
+                    <xsl:text>&lt;/p&gt;</xsl:text>
+                </xsl:if>
+            </xsl:non-matching-substring>
+        </xsl:analyze-string>
     </xsl:template>
 
     <xsl:function name="gec:photoAlt" as="xs:string">
@@ -392,6 +443,51 @@
         </xsl:analyze-string>
     </xsl:template>
 
+    <xsl:template name="outputCachePhotos">
+        <xsl:param name="text"/>
+        <xsl:analyze-string select="$text"
+                            regex="(&lt;b&gt;\s*Фото тайника\s*&lt;/b&gt;\s*(?:&lt;br\s*/?&gt;\s*)?)(.*?)(&lt;b&gt;|$)"
+                            flags="s">
+            <xsl:matching-substring>
+                <xsl:variable name="images"
+                              select="for $part in subsequence(tokenize(regex-group(2), '&lt;img'), 2)
+                                      return concat('&lt;img', $part)"/>
+                <xsl:choose>
+                    <xsl:when test="exists($images)">
+                        <xsl:call-template name="anchorInline">
+                            <xsl:with-param name="href" select="gec:photoSrc($images[1])"/>
+                            <xsl:with-param name="label" select="'&lt;b&gt;Фото тайника&lt;/b&gt;'"/>
+                        </xsl:call-template>
+                        <xsl:if test="count($images) gt 1">
+                            <xsl:text>&lt;ul&gt;</xsl:text>
+                            <xsl:for-each select="subsequence($images, 2)">
+                                <xsl:variable name="image" select="."/>
+                                <xsl:variable name="alt" select="normalize-space(gec:photoAlt($image))"/>
+                                <xsl:variable name="label"
+                                              select="if ($alt != '') then $alt else 'Фото тайника'"/>
+                                <xsl:text>&lt;li&gt;</xsl:text>
+                                <xsl:call-template name="anchorInline">
+                                    <xsl:with-param name="href" select="gec:photoSrc($image)"/>
+                                    <xsl:with-param name="label" select="$label"/>
+                                </xsl:call-template>
+                                <xsl:text>&lt;/li&gt;</xsl:text>
+                            </xsl:for-each>
+                            <xsl:text>&lt;/ul&gt;</xsl:text>
+                        </xsl:if>
+                    </xsl:when>
+                    <xsl:otherwise>
+                        <xsl:value-of select="regex-group(1)"/>
+                        <xsl:value-of select="regex-group(2)"/>
+                    </xsl:otherwise>
+                </xsl:choose>
+                <xsl:value-of select="regex-group(3)"/>
+            </xsl:matching-substring>
+            <xsl:non-matching-substring>
+                <xsl:value-of select="."/>
+            </xsl:non-matching-substring>
+        </xsl:analyze-string>
+    </xsl:template>
+
     <xsl:template name="outputOtherPhotos">
         <xsl:param name="text"/>
         <xsl:analyze-string select="$text"
@@ -400,12 +496,11 @@
                 <xsl:variable name="image" select="regex-group(0)"/>
                 <xsl:variable name="alt" select="normalize-space(gec:photoAlt($image))"/>
                 <xsl:variable name="label" select="if ($alt != '') then $alt else 'Фото тайника'"/>
-                <xsl:text>&lt;p&gt;</xsl:text>
                 <xsl:call-template name="anchorInline">
                     <xsl:with-param name="href" select="gec:photoSrc($image)"/>
                     <xsl:with-param name="label" select="$label"/>
                 </xsl:call-template>
-                <xsl:text>&lt;/p&gt;</xsl:text>
+                <xsl:text>&lt;br/&gt;</xsl:text>
             </xsl:matching-substring>
             <xsl:non-matching-substring>
                 <xsl:value-of select="."/>
